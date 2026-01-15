@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recibo de Distribuição de Lucros - Wilmar Contabilidade</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Biblioteca para gerar PDF via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Fontes: Poppins (Títulos) e Sans-Serif (Texto) -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap');
+        
+        /* Configuração de Cores da Marca */
+        :root {
+            --brand-primary: #1e3a8a; /* Azul Institucional Escuro */
+            --brand-secondary: #1e40af; /* Azul um pouco mais claro para hover */
+            --brand-accent: #2563eb; /* Azul destaque */
+            --bg-page: #f8fafc; /* Fundo muito leve */
+        }
+
+        body { font-family: sans-serif; background-color: var(--bg-page); color: #334155; }
+        h1, h2, h3, .brand-font { font-family: 'Poppins', sans-serif; }
+
+        /* --- Estilos do Papel A4 --- */
+        .a4-paper {
+            width: 210mm;
+            height: 296.8mm; /* Altura exata para evitar página em branco extra */
+            padding: 15mm; 
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            position: relative; 
+            box-sizing: border-box;
+            overflow: hidden; 
+        }
+
+        /* Responsividade */
+        @media (max-width: 850px) {
+            .a4-paper {
+                width: 100%;
+                height: auto;
+                aspect-ratio: 210/297;
+                padding: 3%;
+                overflow: visible;
+            }
+        }
+
+        /* --- Estilos de Impressão --- */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; margin: 0; padding: 0; }
+            .a4-paper {
+                width: 210mm;
+                height: 296.8mm;
+                box-shadow: none;
+                margin: 0;
+                padding: 15mm; 
+                page-break-after: avoid;
+            }
+            .main-content { width: 100%; display: block; border: none; }
+        }
+
+        /* Modal overlay */
+        #modal-aviso {
+            backdrop-filter: blur(4px);
+        }
+        
+        /* Spinner de carregamento */
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--brand-primary);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Custom Inputs Focus */
+        .input-brand:focus {
+            border-color: var(--brand-primary);
+            ring-color: var(--brand-primary);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 lg:p-8">
+
+    <div class="max-w-[1400px] mx-auto flex flex-col lg:flex-row gap-8">
+        
+        <!-- ================= COLUNA DA ESQUERDA: FORMULÁRIO ================= -->
+        <div class="no-print sidebar-container w-full lg:w-1/3 bg-white p-8 rounded-xl shadow-sm border border-slate-200 h-fit">
+            <h2 class="text-xl font-bold mb-6 text-slate-800 border-b border-slate-100 pb-4 flex items-center gap-3 brand-font">
+                <div class="p-2 bg-blue-50 rounded-lg text-[#1e3a8a]">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                    </svg>
+                </div>
+                Preencher Dados
+            </h2>
+            
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5 brand-font">Nome da Empresa</label>
+                    <input type="text" id="empresa" class="w-full border border-slate-300 rounded-lg p-2.5 shadow-sm focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none transition text-slate-700" placeholder="Ex: Minha Empresa Ltda">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5 brand-font">CNPJ da Empresa</label>
+                    <input type="text" id="cnpj" maxlength="18" class="w-full border border-slate-300 rounded-lg p-2.5 shadow-sm focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none transition text-slate-700" placeholder="00.000.000/0001-00">
+                </div>
+                
+                <hr class="border-slate-100">
+                
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5 brand-font">Nome do Sócio</label>
+                    <input type="text" id="socio" class="w-full border border-slate-300 rounded-lg p-2.5 shadow-sm focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none transition text-slate-700" placeholder="Nome Completo">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5 brand-font">CPF do Sócio</label>
+                    <input type="text" id="cpf" maxlength="14" class="w-full border border-slate-300 rounded-lg p-2.5 shadow-sm focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none transition text-slate-700" placeholder="000.000.000-00">
+                </div>
+                
+                <hr class="border-slate-100">
+                
+                <div class="grid grid-cols-2 gap-4">
+                     <div class="col-span-2">
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5 brand-font">Valor (R$)</label>
+                        <input type="text" id="valor" class="w-full border border-slate-300 rounded-lg p-2.5 shadow-sm focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none transition text-slate-700 font-medium" placeholder="0,00">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5 brand-font">Valor por Extenso</label>
+                    <textarea id="extenso" rows="2" class="w-full border border-slate-300 rounded-lg p-2.5 shadow-sm bg-slate-50 focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none transition text-sm text-slate-600" placeholder="Preenchimento automático..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5 brand-font">Referente ao Período</label>
+                    <select id="periodo" class="w-full border border-slate-300 rounded-lg p-2.5 shadow-sm bg-white focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none transition text-sm text-slate-700">
+                        <option value="lucros acumulados até 31 de dezembro de 2025, conforme Ata de Distribuição de Lucros">Lucros até 2025 (Com Ata)</option>
+                        <option value="lucros gerados a partir do exercício de 2026">Lucros gerados a partir de 2026</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5 brand-font">Cidade e Data</label>
+                    <input type="text" id="data" class="w-full border border-slate-300 rounded-lg p-2.5 shadow-sm focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none transition text-slate-700" placeholder="Cidade, Dia de Mês de Ano">
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="flex gap-3 mt-8 pt-6 border-t border-slate-100">
+                    <button id="btn-modal" class="flex-1 bg-[#1e3a8a] hover:bg-[#1e40af] text-white font-bold py-3 px-4 rounded-lg shadow-md transition transform active:scale-95 flex items-center justify-center gap-2 brand-font">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                        </svg>
+                        Baixar PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= COLUNA DA DIREITA: PREVIEW DO RECIBO ================= -->
+        <div class="main-content flex-1 flex justify-center bg-[#f1f5f9] p-4 lg:p-8 rounded-xl border border-slate-200 overflow-auto shadow-inner">
+            
+            <div id="conteudo-recibo" class="a4-paper">
+                
+                <!-- Layout Interno com Borda -->
+                <div class="border-2 border-slate-800 p-8 w-full h-full relative flex flex-col">
+                    
+                    <!-- Cabeçalho -->
+                    <div class="text-center border-b-2 border-slate-800 pb-4 mb-8">
+                        <h1 class="text-3xl font-bold text-slate-900 uppercase tracking-wide brand-font">Recibo de Lucros</h1>
+                        <p class="text-sm text-slate-600 mt-1 font-medium tracking-wide">Comprovante de Distribuição de Lucros e Dividendos</p>
+                    </div>
+
+                    <!-- Caixa de Valor -->
+                    <div class="flex justify-between items-center mb-10 bg-slate-50 p-5 rounded-lg border border-slate-200">
+                        <span class="text-lg font-bold text-slate-700 brand-font">VALOR:</span>
+                        <span class="text-3xl font-bold text-slate-900 brand-font">R$ <span id="out-valor">0,00</span></span>
+                    </div>
+
+                    <!-- Texto do Recibo -->
+                    <div class="text-justify leading-relaxed text-slate-800 space-y-8 text-lg">
+                        <p>
+                            Recebi de <strong class="uppercase" id="out-empresa">[EMPRESA]</strong>, 
+                            inscrita no CNPJ sob o nº <strong id="out-cnpj">[CNPJ]</strong>, 
+                            a importância supra de <strong id="out-extenso" class="uppercase text-slate-900">[VALOR POR EXTENSO]</strong>.
+                        </p>
+                        
+                        <p>
+                            O pagamento refere-se a <span id="out-periodo">[PERÍODO]</span>.
+                        </p>
+                        
+                        <p>
+                            Por ser verdade, firmo o presente recibo dando plena e geral quitação.
+                        </p>
+                    </div>
+
+                    <!-- Rodapé / Assinatura (Posicionamento Absoluto na parte inferior) -->
+                    <div class="absolute bottom-10 left-8 right-8">
+                        <p class="text-right mb-20 text-slate-600 font-medium" id="out-data">[Local e Data]</p>
+
+                        <div class="flex flex-col items-center justify-center">
+                            <div class="w-3/4 border-t border-slate-800 mb-3"></div>
+                            <strong class="text-lg uppercase brand-font text-slate-900" id="out-socio">[NOME DO SÓCIO]</strong>
+                            <p class="text-slate-600 text-base">CPF: <span id="out-cpf">[CPF]</span></p>
+                            <p class="text-slate-500 text-sm mt-1 uppercase tracking-wider">Sócio / Beneficiário</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ================= MODAL DE AVISO ================= -->
+    <div id="modal-aviso" class="fixed inset-0 bg-slate-900 bg-opacity-70 hidden items-center justify-center z-50 no-print transition-opacity opacity-0 pointer-events-none">
+        <div class="bg-white p-6 rounded-xl shadow-2xl max-w-md w-full mx-4 border-l-8 border-yellow-500 transform scale-95 transition-transform">
+            <h3 class="text-xl font-bold mb-4 text-slate-800 flex items-center gap-2 brand-font">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-yellow-500">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                </svg>
+                Atenção
+            </h3>
+            
+            <p class="mb-2 text-slate-700 font-bold">Este recibo precisa ser assinado antes do envio!</p>
+            
+            <div class="mb-6 text-sm text-slate-600 leading-relaxed">
+                A validade jurídica deste documento depende da assinatura. Certifique-se de:
+                <ul class="list-disc pl-5 mt-2 space-y-1">
+                    <li>Assinar digitalmente (gov.br ou certificado ICP-Brasil); OU</li>
+                    <li>Imprimir, assinar fisicamente e digitalizar.</li>
+                </ul>
+            </div>
+            
+            <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                <button id="btn-cancelar-modal" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg text-sm font-semibold transition brand-font">Cancelar</button>
+                <button id="btn-confirmar-modal" class="px-4 py-2 bg-[#1e3a8a] text-white rounded-lg hover:bg-[#1e40af] text-sm font-bold shadow-md transition flex items-center gap-2 brand-font">
+                    Entendi, Baixar PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= LÓGICA JAVASCRIPT ISOLADA ================= -->
+    <script>
+        // IIFE para isolar o escopo e evitar conflitos com outros scripts do site
+        (function() {
+            document.addEventListener('DOMContentLoaded', () => {
+                
+                // --- CONFIGURAÇÃO INICIAL ---
+                const hoje = new Date();
+                const opcoesData = { year: 'numeric', month: 'long', day: 'numeric' };
+                // Para alterar a cidade padrão, edite a string abaixo:
+                const cidadePadrao = "Blumenau"; 
+                
+                // --- ELEMENTOS DO DOM ---
+                const els = {
+                    empresa: document.getElementById('empresa'),
+                    cnpj: document.getElementById('cnpj'),
+                    socio: document.getElementById('socio'),
+                    cpf: document.getElementById('cpf'),
+                    valor: document.getElementById('valor'),
+                    extenso: document.getElementById('extenso'),
+                    periodo: document.getElementById('periodo'),
+                    data: document.getElementById('data'),
+                    modal: document.getElementById('modal-aviso'),
+                    conteudoModal: document.querySelector('#modal-aviso > div'),
+                    btnModal: document.getElementById('btn-modal'),
+                    btnCancelar: document.getElementById('btn-cancelar-modal'),
+                    btnConfirmar: document.getElementById('btn-confirmar-modal'),
+                    recibo: document.getElementById('conteudo-recibo')
+                };
+
+                // Prefixo 'out-' para elementos de saída
+                const getOut = (id) => document.getElementById('out-' + id);
+
+                // --- FUNÇÕES UTILITÁRIAS ---
+
+                const mascaras = {
+                    cnpj: v => v.replace(/\D/g,"").replace(/^(\d{2})(\d)/,"$1.$2").replace(/^(\d{2})\.(\d{3})(\d)/,"$1.$2.$3").replace(/\.(\d{3})(\d)/,".$1/$2").replace(/(\d{4})(\d)/,"$1-$2"),
+                    cpf: v => v.replace(/\D/g,"").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2"),
+                    moeda: v => {
+                        if (!v) return "0,00";
+                        v = v.replace(/\D/g,"");
+                        v = (parseInt(v)/100).toFixed(2) + "";
+                        return v.replace(".",",").replace(/(\d)(?=(\d{3})+(?!\d))/g,"$1.");
+                    }
+                };
+
+                function numeroPorExtenso(v) {
+                    if (!v) return "";
+                    let num = parseFloat(v.replace(/\./g, '').replace(',', '.'));
+                    if (isNaN(num) || num === 0) return "Zero reais";
+
+                    const unidades = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"];
+                    const dezenas = ["", "dez", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+                    const onzeAteDezenove = ["dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+                    const centenas = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+
+                    const converterGrupo = (n) => {
+                        let str = "", c = Math.floor(n/100), d = Math.floor((n%100)/10), u = n%10;
+                        if (n === 100) return "cem";
+                        if (c > 0) str += centenas[c];
+                        if (n%100 < 20 && n%100 > 9) str += (str?" e ":"") + onzeAteDezenove[n%100 - 10];
+                        else {
+                            if (d > 0) str += (str?" e ":"") + dezenas[d];
+                            if (u > 0) str += (str?" e ":"") + unidades[u];
+                        }
+                        return str;
+                    };
+
+                    let int = Math.floor(num), cent = Math.round((num-int)*100), res = "";
+                    let milhoes = Math.floor(int/1000000), milhares = Math.floor((int%1000000)/1000), resto = int%1000;
+
+                    if (milhoes > 0) res += converterGrupo(milhoes) + (milhoes===1 ? " milhão" : " milhões");
+                    if (milhares > 0) {
+                        res += (res?", ":"") + (milhares===1 && !res ? "mil" : (milhares===1 ? "mil" : converterGrupo(milhares)+" mil"));
+                    }
+                    if (resto > 0) res += (res && resto<100 ? " e " : (res?", ":"")) + converterGrupo(resto);
+                    
+                    if (int > 0) res += (int===1) ? " real" : " reais";
+                    if (cent > 0) res += (int>0?" e ":"") + converterGrupo(cent) + (cent===1?" centavo":" centavos");
+
+                    return res.charAt(0).toUpperCase() + res.slice(1);
+                }
+
+                // --- FUNÇÃO GERAR PDF ---
+                function gerarPDF() {
+                    // Feedback visual no botão
+                    const btn = els.btnConfirmar;
+                    const textoOriginal = btn.innerHTML;
+                    btn.disabled = true;
+                    btn.innerHTML = '<div class="loader"></div> Gerando...';
+
+                    const opt = {
+                        margin: 0,
+                        filename: `Recibo_Lucros_${new Date().getTime()}.pdf`, // Nome único
+                        image: { type: 'jpeg', quality: 0.98 },
+                        html2canvas: { scale: 2, scrollY: 0, useCORS: true, letterRendering: true },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                    };
+
+                    html2pdf().set(opt).from(els.recibo).save()
+                        .then(() => {
+                            // Sucesso
+                            btn.innerHTML = textoOriginal;
+                            btn.disabled = false;
+                            toggleModal(false);
+                        })
+                        .catch((err) => {
+                            console.error("Erro ao gerar PDF:", err);
+                            alert("Ocorreu um erro ao gerar o PDF. Verifique se seu navegador bloqueou pop-ups.");
+                            btn.innerHTML = textoOriginal;
+                            btn.disabled = false;
+                        });
+                }
+
+                // --- GERENCIAMENTO DO MODAL ---
+                function toggleModal(show) {
+                    if (show) {
+                        els.modal.classList.remove('hidden');
+                        // Timeout para permitir transição CSS
+                        setTimeout(() => {
+                            els.modal.classList.remove('opacity-0', 'pointer-events-none');
+                            els.conteudoModal.classList.remove('scale-95');
+                            els.conteudoModal.classList.add('scale-100');
+                        }, 10);
+                    } else {
+                        els.modal.classList.add('opacity-0', 'pointer-events-none');
+                        els.conteudoModal.classList.remove('scale-100');
+                        els.conteudoModal.classList.add('scale-95');
+                        setTimeout(() => els.modal.classList.add('hidden'), 300);
+                    }
+                }
+
+                // --- EVENT LISTENERS ---
+
+                // Atualização em tempo real dos inputs
+                ['empresa', 'cnpj', 'socio', 'cpf', 'valor', 'extenso', 'periodo', 'data'].forEach(id => {
+                    const input = els[id];
+                    const output = getOut(id);
+                    
+                    if (!input) return;
+
+                    const handler = (e) => {
+                        let val = e.target.value;
+
+                        // Aplicar máscaras e lógica
+                        if (id === 'cnpj') { val = mascaras.cnpj(val); e.target.value = val; }
+                        if (id === 'cpf') { val = mascaras.cpf(val); e.target.value = val; }
+                        if (id === 'valor') {
+                            val = mascaras.moeda(val);
+                            e.target.value = val;
+                            const extenso = numeroPorExtenso(val);
+                            els.extenso.value = extenso;
+                            getOut('extenso').textContent = extenso;
+                        }
+
+                        // Atualizar preview
+                        if (val) output.textContent = val;
+                        else {
+                            // Placeholders padrão
+                            const defaults = {
+                                empresa: '[EMPRESA]', cnpj: '[CNPJ]', socio: '[NOME DO SÓCIO]',
+                                valor: '0,00', extenso: '[VALOR POR EXTENSO]'
+                            };
+                            output.textContent = defaults[id] || '...';
+                        }
+                    };
+
+                    input.addEventListener('input', handler);
+                    if (input.tagName === 'SELECT') input.addEventListener('change', handler);
+                });
+
+                // Botões do Modal
+                els.btnModal.addEventListener('click', () => toggleModal(true));
+                els.btnCancelar.addEventListener('click', () => toggleModal(false));
+                els.btnConfirmar.addEventListener('click', gerarPDF);
+
+                // Fechar modal ao clicar fora
+                els.modal.addEventListener('click', (e) => {
+                    if (e.target === els.modal) toggleModal(false);
+                });
+
+                // Inicialização dos campos padrão
+                els.data.value = `${cidadePadrao}, ${hoje.toLocaleDateString('pt-BR', opcoesData)}`;
+                // Dispara eventos para preencher o preview inicialmente
+                els.data.dispatchEvent(new Event('input'));
+                els.periodo.dispatchEvent(new Event('change'));
+
+            }); // Fim DOMContentLoaded
+        })(); // Fim IIFE
+    </script>
+</body>
+</html>
